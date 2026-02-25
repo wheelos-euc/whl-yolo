@@ -1,22 +1,54 @@
-# AI Collaboration Template
+# Traffic Light Detection with YOLOv8
 
-This repository contains a lightweight template for assigning, tracking, and iterating work intended for AI assistants (e.g., Copilot coding agents).
+Minimal repo to train a traffic-light detector (classes: green, yellow, red) using Ultralytics YOLOv8.
 
-Contents:
-- `.github/ISSUE_TEMPLATE/agent-task.md` — primary issue template for agent tasks
-- `.github/copilot-instructions.md` — repository-level guidance for AI assistants
-- `.github/ISSUE_TEMPLATE/plan-issue.md` — a plan-style issue template for complex work
-- `.github/PULL_REQUEST_TEMPLATE/agent-pr.md` — PR checklist for agent-generated PRs
+Quick start
 
-How to use:
+1. Install dependencies:
 
-1. Create small, testable issues using the `agent-task` template.
-2. Attach acceptance criteria and allowed file paths to limit scope.
-3. Require tests and CI checks to validate agent output.
+```bash
+python -m pip install -r requirements.txt
+```
 
-Iterating the templates:
+2. Prepare dataset in YOLO format under `data/`:
+- `data/images/train`, `data/images/val`
+- `data/labels/train`, `data/labels/val`
 
-- After each agent-driven PR, update the templates with examples and clarifications that improved results.
-- Add project-specific rules to `.github/copilot-instructions.md` so AI follows team conventions.
+3. Train:
 
-This template is minimal — adapt and expand it to match your stack and workflows.
+```bash
+python train.py --weights yolov8n.pt --epochs 50
+```
+
+4. Validate a checkpoint:
+
+```bash
+python train.py --val-only --weights runs/train/exp/weights/best.pt
+```
+
+5. Predict an image:
+
+```bash
+python predict.py --weights runs/train/exp/weights/best.pt --source path/to/image.jpg
+```
+
+Notes
+- `train.py` will auto-generate `data.yaml` if missing (classes: green, yellow, red).
+- The script runs validation after training (attempts to locate `best.pt`).
+
+Exporting for deployment
+
+After training you can export the best checkpoint to ONNX / TorchScript / TFLite and other formats using the included script:
+
+```bash
+# export to ONNX (default)
+python export_model.py --weights runs/train/exp/weights/best.pt --formats onnx
+
+# export multiple formats at once
+python export_model.py --weights runs/train/exp/weights/best.pt --formats onnx torchscript tflite
+```
+
+Notes on export
+- ONNX is a good first step for interoperability; use `--opset` if needed for backend compatibility.
+- For edge devices prefer TFLite or TensorRT (engine) and consider post-training quantization.
+- Validate exported models with a small set of images to confirm parity with the PyTorch checkpoint.
